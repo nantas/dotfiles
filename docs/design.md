@@ -41,13 +41,12 @@ macOS 的 `sourceDir` 指向个人仓库 `nantas/dotfiles` 的本机检出。`.c
 | 配置 | 受管目标 |
 | --- | --- |
 | Ghostty | `~/.config/ghostty/config` |
-| Herdr | `~/.config/herdr-app/` 的设置、主题与布局，及 `~/.config/herdr-core/templates/` 的模板 |
+| Herdr | `~/.config/herdr-app/` 的设置、主题与布局 |
 | git | `~/.config/git/config` 公共设置 |
 | zsh | `~/.zshenv`、`~/.zprofile`、`~/.zshrc` |
-| Worktrunk | `~/.config/worktrunk/config.toml`，可从 chezmoi 的本机数据设置工作树根目录 |
 | gh | `~/.config/gh/config.yml`，目录权限 `0700`、文件权限 `0600` |
 
-git 身份、`~/.config/gh/hosts.yml` 和 Shell 凭据留在本机。`.zshenv` 从 `~/.zshenv.local`
+git 身份、`~/.config/gh/hosts.yml`、Worktrunk 配置和 Shell 凭据由本机维护。`.zshenv` 从 `~/.zshenv.local`
 加载私有环境变量。工具清单由 `bootstrap/macos.Brewfile` 维护，使用 `scripts/sync-macos-tools.sh`
 同步。Codex 和 Magpie 的跨机配置同步使用 Magpie S3。接入时先核对目标差异。见
 [接入指南](onboarding-a-machine.md)和 [chezmoi 本机覆盖](chezmoi-notes.md#macos-的本机覆盖)。

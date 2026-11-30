@@ -8,8 +8,8 @@
 > 管理，`chezmoi diff --include=files` 为 0，二次 apply 输出 0 行。**把那台机器当作参考实现**，
 > 当本文与现状冲突时，以 `docs/design.md` 和实际的源文件为准。
 >
-> **macOS 使用个人源 `nantas/dotfiles`**，由 chezmoi 管理 Ghostty、Herdr、git、zsh、
-> Worktrunk 与 gh 的配置。工具安装和跨机配置同步分别见 §3 和 §4。
+> **macOS 使用个人源 `nantas/dotfiles`**，由 chezmoi 管理 Ghostty、Herdr 应用、git、zsh
+> 与 gh 的配置。工具安装和跨机配置同步分别见 §3 和 §4。
 >
 > **Windows 侧已接入完成**（Windows 11 10.0.26200）：`.chezmoiignore` 加了反向排除、补了
 > yazi / gitui / glow / zed 的 AppData 目标、把 clink 接线写回内容、修了 git credential helper，
@@ -114,7 +114,7 @@ Linux 那边第一次不带 `--source` 跑 `chezmoi apply` 就报过
 sourceDir = "/Users/<你的用户名>/projects/dotfiles"
 ```
 
-Worktrunk 需要自定义工作树根目录时，在同一文件的 `[data]` 下设置 `worktrunk_root`。
+Worktrunk 的工作树根目录和其他偏好在本机 `~/.config/worktrunk/config.toml` 中维护。
 macOS Shell 凭据与私有环境变量放在 `~/.zshenv.local`，由 `.zshenv` 加载。细节见
 [chezmoi-notes.md](chezmoi-notes.md#macos-的本机覆盖)；如果本机已有含敏感变量的 `~/.zshenv`，
 在 `apply` 前先按下面 3.4.1 拆分迁移。

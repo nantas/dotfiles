@@ -157,9 +157,8 @@ sourceDir = "/Users/<user>/bin/dotfiles"
 `.zshenv` 由 chezmoi 渲染，末尾加载本机的 `~/.zshenv.local`。凭据与私有环境变量写在本机文件中，
 权限设为 `0600`。
 
-Worktrunk 的自定义工作树根目录写在本机 `~/.config/chezmoi/chezmoi.toml` 的 `[data]` 下，键名为
-`worktrunk_root`。省略该键时，受管的 `~/.config/worktrunk/config.toml` 只渲染一行 TOML 注释，
-Worktrunk 使用默认路径。chezmoi 会把普通文件的空渲染视为删除，因此这里需要保留注释。
+Worktrunk 配置由各机器自行维护。`~/.config/worktrunk/config.toml` 中的 `worktree-path` 可以使用
+绝对路径，也可以以 `~` 开头。
 
 ## home 目录里不纳入源的清单
 

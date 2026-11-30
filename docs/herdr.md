@@ -7,10 +7,8 @@
 | `herdr-core` | 上游发布，装进 `~/.local/share/herdr-core/versions/<hash>/`、`current` 指过去；命令 `herdr-core` 与 `hc` | daemon + CLI：会话、pane、agent 检测 | 自己就是 server |
 | `herdr-app` | macOS cask `herdr-app`（`/Applications/Herdr.app`）；Linux 上游 install（`~/.local/share/herdr-app`） | 桌面窗口：spaces、tabs、layouts、mods | 只连 `herdr-core` |
 
-`herdr-app` 是 `herdr-core` 的窗口。本仓库托管 `herdr-app` 的配置，以及 `herdr-core` 的一份 agent 模板 `templates/peer.md`。
-`herdr-core` 的二进制与其余状态（`~/.local/share/herdr-core/`、
-`~/.local/state/herdr-core/`、`~/.config/herdr-core/` 里除这份模板以外的文件）
-由 app 自己安装与更新，不归这里管。
+`herdr-app` 是 `herdr-core` 的窗口。本仓库托管 `herdr-app` 的配置。
+`herdr-core` 的二进制、状态与配置保留在各机器本地，不归这里管。
 
 历史上还有两个程序，2026 年 11 月已卸载，本仓库不再安装或托管它们：`herdr` 0.9.5（Herdr 1，
 自带 daemon 的 TUI）与 Sheprd（原 Herdr UI / `herdr-gpui`，`so.pen.herdr-gpui`）。`herdr-core`
@@ -73,24 +71,6 @@ hc machine ls
 更换 SSH 账号或 session 时，先用 `hc machine rm "$old_machine"` 移除旧条目，再按上面的命令添加。
 移除连接条目后，旧 session 的终端仍在 VPS 上运行。
 
-## peer 模板
-
-`templates/peer.md` 只写怎么定位自己、怎么找到同一个 Herdr space 里的其他 agent、以及怎么用 `hc send` 说话。它不规定 agent 的任务。文件名去掉 `.md` 就是模板名，所以启动是 `hc run peer "<任务>"`。正文在每次 `hc run` 时重新读入，成为第一条消息；已经跑着的 agent 不会自动重读，要改规矩就 `hc send` 让它去读这份文件。
-
-| 平台 | 源 | 目标 |
-| --- | --- | --- |
-| macOS、Linux | `dot_config/herdr-core/templates/peer.md` | `~/.config/herdr-core/templates/peer.md` |
-| Windows | `AppData/Roaming/herdr-core/templates/peer.md` | `%APPDATA%\herdr-core\templates\peer.md` |
-
-两份源内容相同。Windows 的 herdr-core 不读 `~/.config`，所以 `.chezmoiignore` 在 Windows 上排除 `.config/herdr-core`，避免落到没人读的位置。`command` 是 `pi`；那台机器没有 `pi` 时，`hc run peer` 起不来，文件仍可被已有 agent 读。
-
-模板正文曾被仓库外的东西截短过一次（2026-11-23 10:09，`grunt.md` / `peer.md` / `workhorse.md`
-三份同时只剩 frontmatter，127–209 字节；`hc templates` 只读这些文件，不写，已排除）。
-chezmoi 发现目标在它上次写入后被改过，就把这次 apply 当成会丢数据、要求交互确认：非交互
-环境（agent、脚本、SSH）里直接报 `could not open a new TTY` 并退出 1。确认家目录那份不是
-自己要留的，用 `chezmoi apply --force --include=files` 覆盖回源；不要为了绕过提示去
-`chezmoi add`，那会把截短的版本写回源。
-
 ## 安装
 
 | 平台 | `herdr-app` |
@@ -140,10 +120,6 @@ ACL 会挡住 Session 1 里中完整性的 herdr-app。这条守卫只在「没�
 
 core 的日志与状态实际在 `%LOCALAPPDATA%\herdr-core\default\`（`core.log`、`core.lock`、
 `terminals.json`、`peers.json`），与 Linux 的 `~/.local/state/herdr-core/` 布局不同。
-
-实测状态：prismaticbridge 尚未跑过 `bootstrap/windows.bat`（`where chezmoi`、`where scoop`、
-`%USERPROFILE%\bin`、`%USERPROFILE%\.config\chezmoi` 都不存在），因此本文档承诺的
-`%APPDATA%\herdr-core\templates\peer.md` 托管在它上面还没生效，`hc run peer` 会找不到模板。
 
 ## 配置文件
 
