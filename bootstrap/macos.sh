@@ -1,76 +1,12 @@
 #!/bin/bash
-# One entry point for a bare macOS machine: install chezmoi, provision packages
-# with Homebrew, clone the repo, point chezmoi at it, apply. The counterpart of
-# bootstrap/arch.sh, with the same split -- every action needing root or a
-# terminal lives here so `chezmoi apply` stays root-free and works without a TTY.
-# See docs/chezmoi-notes.md.
-#
-# Homebrew is the one chicken-and-egg step this script cannot solve; install it
-# first (https://brew.sh).
-#
-# Usage (bash, not sh: macOS /bin/sh is bash in POSIX mode, without arrays):
-#   bash -c "$(curl -fsLS https://raw.githubusercontent.com/jwu/dotfiles/main/bootstrap/macos.sh)"
+# Bootstrap a bare Mac with Homebrew already on PATH (https://brew.sh).
+#   bash -c "$(curl -fsLS https://raw.githubusercontent.com/nantas/dotfiles/main/bootstrap/macos.sh)"
 set -uo pipefail
 
-REPO_SSH="${REPO_SSH:-git@github.com:jwu/dotfiles.git}"
-REPO_HTTPS="${REPO_HTTPS:-https://github.com/jwu/dotfiles.git}"
-SRC_DIR="${SRC_DIR:-$HOME/bin/dotfiles}"
+REPO_SSH="${REPO_SSH:-git@github.com:nantas/dotfiles.git}"
+REPO_HTTPS="${REPO_HTTPS:-https://github.com/nantas/dotfiles.git}"
+SRC_DIR="${SRC_DIR:-$HOME/projects/dotfiles}"
 CONFIG_DIR="$HOME/.config/chezmoi"
-
-# Formula list evolved from the retired jwu/configs mac/install.sh. None of the
-# Linux side's packages (hyprland, niri, waybar, fcitx5, gtk3, ...) appear here:
-# they have no macOS build and the matching configs are excluded by
-# .chezmoiignore on darwin.
-PACKAGES=(
-  "chezmoi"
-  "coreutils"
-  "git"
-  "ripgrep"
-  "starship"
-  "zoxide"
-  "neovim"
-  "fzf"
-  "eza"
-  "fd"
-  "bat"
-  "git-delta"
-  # Review-first diff viewer. Packaged for all three platforms here, so it needs
-  # no per-user installer; see https://hunk.dev.
-  "hunk"
-  "jq"
-  "just"
-  # Port-to-process lookup and kill. Linux has no package for it and builds the
-  # crate instead; see docs/ports.md.
-  "killport"
-  "cocogitto"
-  "yazi"
-  "gitui"
-  "glow"
-  # pi-webfetch's YouTube/Bilibili route; scrapling itself is per-user, see
-  # run_onchange_before_13-scrapling.sh.tmpl and docs/pi-webfetch.md.
-  "yt-dlp"
-  "zsh"
-)
-
-# GUI applications and fonts ship as casks, not formulae.
-# input-source-pro must stay here rather than being left to the docs: the
-# run_once_ that imports its exported settings is consumed if it fires before
-# the app exists.
-CASKS=(
-  "neovide"
-  "input-source-pro"
-  "font-fira-mono-nerd-font"
-  # Its config is a managed target, so the app has to exist on a new machine.
-  # See docs/pixpin.md.
-  "pixpin"
-  # Herdr app is the newer window on herdr-core. The
-  # upstream cask is arm64-only, so an Intel Mac has to build it from source.
-  "herdr-app"
-  # Only the app is provisioned: joining a tailnet is an interactive browser
-  # login, and the login item is registered by the app itself, not by this
-  # script. See docs/tailscale.md.
-  "tailscale"
-)
 
 FAILED_STEPS=()
 
@@ -168,9 +104,7 @@ ensure_repo() {
   fi
   mkdir -p "$(dirname "$SRC_DIR")"
   echo "    cloning into $SRC_DIR"
-  # BatchMode keeps a first-time SSH connection from stopping on a host-key or
-  # passphrase prompt: it fails immediately and the HTTPS fallback takes over
-  # (the repo is public, so no token is needed).
+  # Keep SSH non-interactive so HTTPS can take over when SSH fails.
   if GIT_SSH_COMMAND="ssh -o BatchMode=yes -o StrictHostKeyChecking=accept-new" \
     git clone "$REPO_SSH" "$SRC_DIR" 2> /dev/null; then
     return 0
@@ -180,9 +114,7 @@ ensure_repo() {
 }
 
 write_chezmoi_config() {
-  # sourceDir is what lets `chezmoi diff` and the run_* scripts find the source,
-  # which deliberately lives outside chezmoi's default location
-  # (~/.local/share/chezmoi) so it sits next to the other ~/bin checkouts.
+  # Point chezmoi at the checkout outside its default source directory.
   mkdir -p "$CONFIG_DIR"
   if [ -f "$CONFIG_DIR/chezmoi.toml" ]; then
     echo "    keeping existing $CONFIG_DIR/chezmoi.toml"
@@ -196,26 +128,12 @@ EOF
   echo "    wrote $CONFIG_DIR/chezmoi.toml (sourceDir = $SRC_DIR)"
 }
 
-install_formulae() {
-  echo "    Installing/updating: ${PACKAGES[*]}"
-  # No --needed equivalent: brew install is a no-op for an up-to-date formula.
-  brew install "${PACKAGES[@]}"
-}
-
-install_casks() {
-  echo "    Installing casks: ${CASKS[*]}"
-  brew install --cask "${CASKS[@]}"
-}
-
-# chsh goes through PAM and prompts for the user's own password, so it can only
-# run in a terminal -- the same reason it lives in bootstrap and not in a run_
-# script. It also only accepts shells listed in /etc/shells, and Homebrew's zsh
-# is not added there automatically.
+# chsh needs a terminal and accepts only shells listed in /etc/shells.
 set_default_shell() {
   local zsh
   zsh="$(brew --prefix)/bin/zsh"
   if [ ! -x "$zsh" ]; then
-    echo "    $zsh is missing (see the Homebrew step above); skipping." >&2
+    echo "    $zsh is missing (see the tool synchronization step above); skipping." >&2
     return 1
   fi
   if [ "${SHELL:-}" = "$zsh" ]; then
@@ -250,13 +168,12 @@ step_required "install chezmoi" install_chezmoi
 step_required "clone/update dotfiles" ensure_repo
 step_required "configure chezmoi sourceDir" write_chezmoi_config
 
-step "Homebrew formulae" install_formulae
-step "Homebrew casks (Neovide, Input Source Pro, FiraMono Nerd Font, PixPin, Herdr app)" install_casks
+step "synchronize macOS tools" "$SRC_DIR/scripts/sync-macos-tools.sh"
 step "default shell (zsh)" set_default_shell
 
 step_required "chezmoi init --apply" chezmoi init --apply
 
-summary
+summary || exit 1
 echo ""
 echo ">>> Restart your terminal for the new login shell and the zsh config."
 echo "    From now on 'chezmoi apply' needs no root and works without a terminal."
