@@ -1,6 +1,6 @@
 # 设计记录
 
-`jwu/dotfiles` 的设计推导与实施记录。
+个人仓库 `nantas/dotfiles` 的设计与实施记录，含上游 `jwu/dotfiles` 的迁移历史。
 
 - 项目简介、快速上手与用法：见 [`../README.md`](../README.md)
 - 协作规则（含注释规范）：见 [`../AGENTS.md`](../AGENTS.md)
@@ -31,9 +31,26 @@
 | `install-arch` | **并入** `bootstrap/` | 它本质是「新机器第一步」，与 `configs` 一起退役 |
 
 保留它的理由只有一个：`settings.json` 的 `extensions` 字段要**活加载**这份 checkout 里的
-`extensions/*.ts`，所以仓库得待在固定路径上。那份 `settings.json` 本身现在由 chezmoi 的
-`create_settings.json.tmpl` 渲染（见「pi 的可变状态」），`pi-config` 侧从此只剩 `extensions/`
-与它的工程文件。
+`extensions/*.ts`，因此早期的安装脚本使用固定检出路径。Pi 设置现在由各机器自行维护，见「pi 的可变状态」。
+
+## macOS 个人源
+
+macOS 的 `sourceDir` 指向个人仓库 `nantas/dotfiles` 的本机检出。`.chezmoiignore` 按平台筛选，
+在 macOS 只管理下列配置。完整目标可用 `chezmoi managed --include=files` 核对。
+
+| 配置 | 受管目标 |
+| --- | --- |
+| Ghostty | `~/.config/ghostty/config` |
+| Herdr | `~/.config/herdr-app/` 的设置、主题与布局，及 `~/.config/herdr-core/templates/` 的模板 |
+| git | `~/.config/git/config` 公共设置 |
+| zsh | `~/.zshenv`、`~/.zprofile`、`~/.zshrc` |
+| Worktrunk | `~/.config/worktrunk/config.toml`，可从 chezmoi 的本机数据设置工作树根目录 |
+| gh | `~/.config/gh/config.yml`，目录权限 `0700`、文件权限 `0600` |
+
+git 身份、`~/.config/gh/hosts.yml` 和 Shell 凭据留在本机。`.zshenv` 从 `~/.zshenv.local`
+加载私有环境变量。工具清单由 `bootstrap/macos.Brewfile` 维护，使用 `scripts/sync-macos-tools.sh`
+同步。Codex 和 Magpie 的跨机配置同步使用 Magpie S3。接入时先核对目标差异。见
+[接入指南](onboarding-a-machine.md)和 [chezmoi 本机覆盖](chezmoi-notes.md#macos-的本机覆盖)。
 
 ## 安装入口：`bootstrap/`
 
@@ -42,7 +59,7 @@
 ```
 bootstrap/
 ├── arch.sh        Linux：装 chezmoi → clone 到 ~/bin/dotfiles → pacman/yay 装包（sudo）→ chezmoi init --apply
-├── macos.sh       macOS：装 chezmoi → clone 到 ~/bin/dotfiles → brew 装包（无需 sudo）→ chezmoi init --apply
+├── macos.Brewfile macOS：工具清单，由 scripts/sync-macos-tools.sh 同步
 ├── debian.sh      Debian/Ubuntu：装 chezmoi → clone → apt 装终端包（sudo）→ chezmoi init --apply；`HEADLESS=1` 时写 `headless = true`
 └── windows.bat    Windows：装 chezmoi（winget→scoop）→ clone → scoop 装工具与字体 → 用户环境变量 → chezmoi init --apply
 ```
@@ -52,8 +69,6 @@ bootstrap/
 ```bash
 # Linux
 sh -c "$(curl -fsLS https://raw.githubusercontent.com/jwu/dotfiles/main/bootstrap/arch.sh)"
-# macOS（Homebrew 本身要先装好）
-bash -c "$(curl -fsLS https://raw.githubusercontent.com/jwu/dotfiles/main/bootstrap/macos.sh)"
 ```
 
 ```bat
@@ -63,14 +78,10 @@ curl -fsSL https://raw.githubusercontent.com/jwu/dotfiles/main/bootstrap/windows
 ```
 
 `bootstrap/arch.sh` 由 `install-arch/install.sh` 演化而来，但编排目标从「clone 三个仓库并按序
-跑各自的脚本」变成「clone 本仓库 + 装包 + `chezmoi init --apply`」。`macos.sh` 是它的 macOS
-对应物：包清单演化自已退役的 `jwu/configs` 的 `mac/install.sh`（`ripgrep` 出自同一份仓库的
-`mac/install_x86_64.sh`），不是凭空写的。
+跑各自的脚本」变成「clone 上游源 + 装包 + `chezmoi init --apply`」。macOS 的工具同步和
+配置接入步骤见 [接入指南](onboarding-a-machine.md#3-步骤)。
 
-macOS 那份的用法写 `bash -c` 而不是 `sh -c`：系统的 `/bin/sh` 是 POSIX 模式的 bash 3.2，
-不支持数组和 `local`，而脚本两者都用。同理它全文没有 bash 4 才有的 `&>` 重定向。
-
-`bootstrap/debian.sh` 是第四份，只装终端包：Debian 在这里是**无 GUI 的服务器**（阿里云
+`bootstrap/debian.sh` 只装终端包。Debian 在这里是**无 GUI 的服务器**（阿里云
 ECS），桌面目标由 chezmoi.toml 里的 `[data] headless = true` 排除，而 `run_*` 里三个依赖
 waybar / niri / USB 设备的脚本在 headless 下短路。它与另外两份还有一处结构性差别：
 **Debian 没有 chezmoi 包，GitHub release 在这台机器上被墙**，所以它认 `CHEZMOI_BIN` 这个
@@ -87,15 +98,9 @@ waybar / niri / USB 设备的脚本在 headless 下短路。它与另外两份�
 PowerShell 是为了和原来的 Windows 脚本层一致；批处理没有 `curl | sh` 那样的管道形式，所以
 入口是「先下到 `%TEMP%` 再执行」两行。
 
-**Linux 与 macOS 的 bootstrap 是各自平台上唯一需要 root 或终端的脚本。** Linux 侧的 sudo
-动作：装 46 个包、yay 与 AUR 的 xwayland-satellite-git、`chsh`（走 PAM，同样需要终端）、TTY
-字体、drivetemp、mihomo 的 AUR 包与 drop-in 与面板、sudoers 的免密窗口（见下）。
-macOS 侧只有两处：`chsh`，以及首次把 Homebrew 的 zsh 加进 `/etc/shells`。
-**Windows 侧不需要任何提权**：scoop 是 per-user 安装，字体 manifest 也写
-`%LOCALAPPDATA%\Microsoft\Windows\Fonts`，所以 `bootstrap/windows.bat` 与 `chezmoi apply`
-都既不需要管理员、也不需要终端。`run_*` 脚本只剩不需要 root 的部分——这正是 Oh My Zsh 与
-zsh-autosuggestions 在两侧都留在 `run_once_before_10`、而不进 bootstrap 的原因，也是 Herdr
-app 留在 `run_onchange_before_14-herdr.sh.tmpl` 的原因。
+Linux 侧把 sudo 与需终端的动作集中在 bootstrap，包括装系统包、`chsh`、TTY 字体、drivetemp、
+mihomo 和 sudoers 的免密窗口（见下）。Windows 的 Scoop 按用户安装，字体 manifest 写入
+`%LOCALAPPDATA%\Microsoft\Windows\Fonts`，`bootstrap/windows.bat` 与 `chezmoi apply` 可用普通用户执行。
 
 这个切分是刻意的，而不是为了好看：sudo 的 `tty_tickets` 让凭据缓存按 TTY 隔离，非 TTY 的
 子进程无法输入密码；而 chezmoi 又会在任一 run 脚本失败时中止整个 apply。把 root 工作集中
@@ -107,8 +112,8 @@ home 目录创建 `~/bootstrap/arch.sh`。
 
 ## 源布局与来源映射
 
-chezmoi 命名规则：`dot_` = 前置点，`executable_` = 可执行位，`private_` = 0600，
-`.tmpl` = 模板。「来自」列是迁移期的比对依据，这些文件迁完后原仓库即删除。
+chezmoi 的 `dot_` 表示前置点、`executable_` 表示可执行位、`private_` 表示私有权限，
+`.tmpl` 表示模板。下图记录上游迁移时的来源映射。macOS 现行范围见「macOS 个人源」。
 
 ```
 dot_zshrc.tmpl                         ← configs: linux/.zshrc + mac/.zshrc 合并
@@ -158,11 +163,11 @@ dot_pi/agent/
   create_mcp.json                      ← 新机器的初始 mcp.json（内置 MCP，同上）
   extensions/eko24ive-pi-ask.json      ← pi-ask 设置（真源；在 /ask-settings 里改设置会被写回）
   extensions/pi-tui-animations.json    ← pi-animations 设置（同上）
-# macOS 专有（本机不存在，从仓库搬入）
+# 上游迁移时的 macOS 专有文件
 dot_aerospace.toml                         ← desktop-settings: aerospace/.aerospace.toml
 dot_config/ghostty/config                  ← configs: mac/.config/ghostty/config
 Library/Rime/squirrel.custom.yaml          ← desktop-settings: rime/squirrel.custom.yaml
-# macOS 专有（本机存在，从本机收进）
+# 上游后续从 home 目录导入的 macOS 文件
 private_Library/private_Application Support/PixPin/Config/PixPinConfig.json ← 见 docs/pixpin.md
 # Windows 专有（本机不存在，从仓库搬入）
 AppData/Roaming/alacritty/alacritty.toml   ← configs: win/alacritty.toml
@@ -190,12 +195,12 @@ run_*.sh
 
 ### 属性前缀会进源路径
 
-chezmoi 依据权限位给源文件加前缀，所以**源路径与目标路径不一定逐字对应**。本仓库里目前有
-九个，其中 `private_` 那个曾经绊了一下：`run_onchange_after_40-fcitx5.sh.tmpl` 的 `include`
-写目标路径 `profile` 会直接渲染失败，必须写源路径 `private_profile`。
+chezmoi 的属性前缀是源路径的一部分。`run_onchange_after_40-fcitx5.sh.tmpl` 的 `include`
+必须使用源路径 `private_profile`。
 
 | 源路径 | 目标 | 权限 |
 | --- | --- | --- |
+| `dot_config/private_gh/private_config.yml` | `~/.config/gh/config.yml` | 700（目录）、600（文件） |
 | `dot_config/fcitx5/private_profile` | `~/.config/fcitx5/profile` | 600 |
 | `private_Library/Rime/squirrel.custom.yaml` | `~/Library/Rime/squirrel.custom.yaml` | 700（目录） |
 | `private_Library/private_Application Support/PixPin/Config/PixPinConfig.json` | `~/Library/Application Support/PixPin/Config/PixPinConfig.json` | 700（目录，`Application Support` 一节也带前缀） |
@@ -204,21 +209,15 @@ chezmoi 依据权限位给源文件加前缀，所以**源路径与目标路径�
 | `dot_local/bin/executable_niri-lock` | `~/.local/bin/niri-lock` | 755 |
 | `dot_local/bin/executable_niri-open-terminal-below` | `~/.local/bin/niri-open-terminal-below` | 755 |
 
-后加的三个 `private_` 来自 macOS 接入，它们不是风格选择：git **完全不记录目录权限**，文件也
-只记录可执行位，所以 home 目录上的 `0700` / `0600` 除了写进源文件名没有别处可以表达。chezmoi 的
-默认值是目录 `0755`、文件 `0644`，而 `~/.pi` 里躺着 `auth.json`、`~/Library` 是 macOS 的私有
-目录，两者都不该被放宽成「本机其他用户可浏览」。代价是同一份源在 Linux 上也会收敛到相同的
-权限位——这正是想要的，Linux 侧没有理由比 macOS 更宽松。
+Git 对文件只记录可执行位，目录权限由 chezmoi 的属性前缀表达。常规目标默认使用目录 `0755`、
+文件 `0644`。`private_` 将其收紧至 `0700`、`0600`。目录和文件各自声明属性。
 
 `configs` 的 `common/` 概念在本仓库消失：`common` + `linux` + `mac` 三份塌缩成一份文件加模板分支。
 
-### 已导入的文件
+### 上游导入时的目标数
 
-阶段 1 与平台搬入已完成（见「实施状态」）。当前源里共 **110 个目标文件**（去重口径 = Linux
-目标 + macOS 专有 + Windows 专有）：**87 个 Linux 目标 + 6 个 macOS 专有 + 17 个 Windows
-专有**；23 个 `.tmpl`（其中 10 个是 `run_*` 动作脚本），3 个 `create_` 目标。`chezmoi diff`
-在 Linux 上为空，macOS / Windows 目标由 `.chezmoiignore` 按 OS 排除。数字于 2026-10-09 重算
-（三个平台各 87 / 37 / 39，后两个减去 Linux 目标集得 6 / 17）。
+2026-10-09 的上游统计为 **110 个去重目标文件**，含 87 个 Linux 目标、6 个 macOS 专有目标和
+17 个 Windows 专有目标。macOS 当前范围见「macOS 个人源」。
 
 数字这样复现：当前平台直接跑 `chezmoi managed --include=files`；另两个平台把
 `.chezmoiignore` 里的 `.chezmoi.os` 替换成 `"linux"` / `"darwin"` / `"windows"` 字面量各存
@@ -227,6 +226,8 @@ chezmoi 依据权限位给源文件加前缀，所以**源路径与目标路径�
 > Windows 接入又添了 5 个 Windows 目标（yazi / gitui / glow / zed），见「Windows 侧」。
 
 ## 模板化的文件
+
+下表记录上游迁移时的模板分支。macOS 实际部署以「macOS 个人源」的目标为准。
 
 | 文件 | 差异 | 处理 |
 | --- | --- | --- |
@@ -392,7 +393,7 @@ chezmoi 在 Windows 上以 `%USERPROFILE%` 为 home 目录，`%APPDATA%` 即 `Ap
 ### Windows 接入时补的三处
 
 **(a) Unix 目标在 Windows 上仍被 managed，`.chezmoiignore` 只有单向排除。** 和 macOS 那次
-（见「已完成：macOS 接入」）同一个形状：Windows 目标在 Linux 上被排除，反过来 Linux/macOS 的
+（见「上游 macOS 接入记录」）同一个形状：Windows 目标在 Linux 上被排除，反过来 Linux/macOS 的
 `~/.config` 目标却没在 Windows 上排除。`managed` 从 35 降到 31。其中 nvim / alacritty /
 neovide 是**重复**（Windows 的真目标在 AppData 里），yazi / gitui / glow / zed 是**错位置**
 （这些应用在 Windows 上读 `%APPDATA%` / `%LOCALAPPDATA%`，不读 `~/.config`）。
@@ -438,7 +439,7 @@ chezmoi 官方文档和本机 `scriptState` 都不符——`run_once_` 同样会
 `.sh` 文件会被当成目标文件在 home 目录创建**（实测：`badprefix_test-c.sh` 被创建成
 `~/badprefix_test-c.sh`），所以所有动作脚本必须带前缀。
 
-从两个退役仓库迁入的动作：
+下表记录上游从退役仓库迁入的动作。macOS 个人源的工具同步见「macOS 个人源」。
 
 | 原位置 | 迁入后 | 说明 |
 | --- | --- | --- |
@@ -462,31 +463,18 @@ chezmoi 官方文档和本机 `scriptState` 都不符——`run_once_` 同样会
 跑。`desktop-settings/AGENTS.md` 要求的「绝不覆盖 `build/`、用户词频和键盘缓存」这条约束
 在缩水后仍须保持。
 
-`run_onchange_after_70-aerospace.sh.tmpl` 只有一行有效代码，但它背后的取舍值得记：AeroSpace
-自带 `auto-reload-config = true`（配置文件保存即重载），本可以完全省掉这个脚本。实测它能用
-——chezmoi 部署 `~/.aerospace.toml` 时是**替换**而非原地写（inode 每次都变：`45930525` →
-`46463436` → `46463443` → `46463454`），而 AeroSpace 的监视扛得住这种替换，三次连续替换
-都在 3 秒内自动生效。没选它，是因为常驻的文件监视与「这份配置一年只改几次」不匹配，而
-`apply` 时多跑一次 CLI 是零成本。配置里于是显式写着 `auto-reload-config = false`，免得被
-读成漏迁。
+上游曾在配置部署后通过 `run_onchange_after_70-aerospace.sh.tmpl` 调用 `aerospace reload-config`。
+当时实测 AeroSpace 的原生监视能识别 chezmoi 替换文件后的新 inode，三次均在 3 秒内重载。
+配置更新频率很低，因此上游在 apply 时主动重载。
 
-它还是仓库里第一个 **macOS 专属**的 `run_*`：其余脚本用 `{{ if ne .chezmoi.os "windows" }}`
-（Linux 与 macOS 都跑），这一个用 `{{ if eq .chezmoi.os "darwin" }}`，在另两个平台上渲染为空
-字符串。为什么不能用脚本内 `exit 0` 短路，见前文「Windows 接入时补的三处」的 (c)。
-
-`run_once_after_80-inputsourcepro.sh.tmpl` 走的是第三条路：它不迁移任何文件，只调 Input
-Source Pro 自己的 `inputsourcepro://import?path=…`，把一份手工导出的 `settings.json` 灌
-回去。之所以绕着走，是因为它的存储没法纳管：规则在 Core Data 库（`ZAPPRULE` /
-`ZKEYBOARDCONFIG`，带 `Z_METADATA` 的模型哈希与 `Z_PRIMARYKEY.Z_MAX` 的主键计数）里，
-plist 那份又被 `cfprefsd` 缓存，而且混着 `NSWindow Frame SUUpdateAlert` 与
-`SULastCheckTime` 这种每次都会变的值。`run_once_` 而非 `run_onchange_`：规则平时在应用
-里改，仓库里存的是恢复用的备份，不是真源。代价是 `run_once_` **一次性消耗**——它在应用
-就绪之前跑过一次就再没机会，所以 `input-source-pro` 必须留在 `bootstrap/macos.sh` 的
-`CASKS` 里；aerospace 的 `run_onchange_` 没这个约束（脚本内容再变一次就会重跑）。
+Input Source Pro 把规则保存在 Core Data，plist 由 `cfprefsd` 缓存且混有窗口位置等运行时状态。
+上游的 `run_once_after_80-inputsourcepro.sh.tmpl` 用 `inputsourcepro://import?path=…` 恢复应用导出的
+设置，因此曾要求 bootstrap 先装好应用。现在个人源在 macOS 上停用了这两个钩子。
 
 ### pi-config 的编排
 
-`pi-config` 是唯一被 clone 的外部仓库，由本仓库脚本触发：
+Linux 可通过 `run_once_after_50-pi-config.sh.tmpl` 安装 Pi 并检出 `pi-config`。Windows 的检出仍由
+bootstrap 负责。macOS 上该脚本渲染为空。Linux 的流程如下。
 
 ```
 run_once_after_50-pi-config.sh.tmpl
@@ -495,9 +483,7 @@ run_once_after_50-pi-config.sh.tmpl
   └─ 提示 /reload 生效
 ```
 
-它**不调用** `pi-config/install.sh`（该脚本已删除）：`settings.json` 与 `mcp.json` 都是 chezmoi
-的 `create_` 目标，再复制一遍就是两个所有者争同一份文件（见上节）。clone 目标仍是固定的
-`~/bin/pi-config`，因为 `create_settings.json.tmpl` 渲染出的 `extensions` 指向它。
+检出路径沿用 `~/bin/pi-config`。Pi 设置由各机器维护，见「pi 的可变状态」。
 
 Windows 上由 `bootstrap/windows.bat` 的 `:ENSURE_PI_CONFIG` 步骤 clone 到 `C:\bin\pi-config`，
 模板按 OS 渲染对应的 `extensions` 路径；node 与 pi CLI 在那台机器上仍是手工装（bootstrap
@@ -746,7 +732,7 @@ install.sh 因此不再被调用，见「pi 的 settings/mcp 纳入 `create_`」
 
 `~/bin` 现在只剩 `dotfiles`、`pi-config`，以及一个 `pi` 符号链接。
 
-### 已完成：macOS 接入（2026-09-26）
+### 上游 macOS 接入记录（2026-09-26）
 
 macOS 机器（Apple Silicon，macOS 27.0）按 `docs/onboarding-a-machine.md` 执行完毕，共 7 个提交
 `ac55046`..`e489f45`。比对出 12 处差异，方向都不是「源是对的」：
@@ -1181,9 +1167,8 @@ PixPin（macOS）把状态摊在 `~/Library/Application Support/PixPin/`：`Conf
   是 `0700`，而 chezmoi 的目录权限只能由源名表达。少了它，apply 会把权限放宽成 `0755`，
   `chezmoi status` 会以 ` M Library/Application Support` 报出来（第一次试探就是这么发现的）。
 
-`pixpin` cask 同时加进 `bootstrap/macos.sh` 的 `CASKS`：本机原先用 dmg 手装，纳入后由 brew
-接管。托管只是单向的——源是新机器的起点，运行时真源仍是应用自己那份。细节见
-`docs/pixpin.md`。
+上游曾把 `pixpin` cask 加进 `bootstrap/macos.sh`，用于准备新机器。个人源的 macOS 范围见
+「macOS 个人源」。PixPin 的配置历史见 [pixpin.md](pixpin.md)。
 
 ### 2026-10-10 Unity Hub 用户安装
 
@@ -1210,7 +1195,9 @@ Unity 账号、许可证和 Hub/项目运行状态不入源。未修改 bootstra
 
 ### Magpie 网关与 Agent 自动化初始化（2026-11-19）
 
-新增 `run_onchange_after_52-ai-agents.{sh,ps1}.tmpl`、`run_onchange_after_55-magpie.{sh,ps1}.tmpl`
+本节记录上游的首次初始化流程。macOS 的个人源由工具同步脚本提供工具，Magpie 与 Codex 配置通过 Magpie S3 同步。
+
+上游新增 `run_onchange_after_52-ai-agents.{sh,ps1}.tmpl`、`run_onchange_after_55-magpie.{sh,ps1}.tmpl`
 与 `scripts/magpie/` 种子文件，以及 stage-3 提示词 `.pi/prompts/magpie-auth.md`。
 
 Magpie 与 pi / claude / codex 的配置均属运行时可变状态且包含密钥或登录态，不作为普通受管文件

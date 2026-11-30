@@ -152,6 +152,15 @@ sourceDir = "/Users/<user>/bin/dotfiles"
 
 它是 chezmoi 自己的配置（鸡生蛋：chezmoi 不可能管自己的源在哪），不由本仓库管理。
 
+## macOS 的本机覆盖
+
+`.zshenv` 由 chezmoi 渲染，末尾加载本机的 `~/.zshenv.local`。凭据与私有环境变量写在本机文件中，
+权限设为 `0600`。
+
+Worktrunk 的自定义工作树根目录写在本机 `~/.config/chezmoi/chezmoi.toml` 的 `[data]` 下，键名为
+`worktrunk_root`。省略该键时，受管的 `~/.config/worktrunk/config.toml` 只渲染一行 TOML 注释，
+Worktrunk 使用默认路径。chezmoi 会把普通文件的空渲染视为删除，因此这里需要保留注释。
+
 ## home 目录里不纳入源的清单
 
 `/collect` 会扫出「home 目录有、源没管」的文件。递归全扫撞上的几千个运行时数据不必逐个
@@ -163,8 +172,7 @@ sourceDir = "/Users/<user>/bin/dotfiles"
 
 | 路径 | 原因 |
 | --- | --- |
-| `~/.config/gh/config.yml` | `gh` 自行重写 |
-| `~/.config/gh/hosts.yml` | 同上，且含 OAuth token |
+| `~/.config/gh/hosts.yml` | 由 `gh` 维护本机登录状态，可能含 OAuth token。同目录的 `config.yml` 由 chezmoi 管理，权限为 `0600`。 |
 | `~/.config/user-dirs.dirs`、`user-dirs.locale` | `xdg-user-dirs-update` 生成 |
 | `~/.config/nvim/lazy-lock.json` | lazy.nvim 生成 |
 | `~/.local/share/applications/mimeapps.list` | 桌面环境运行时生成 |
@@ -194,7 +202,7 @@ sourceDir = "/Users/<user>/bin/dotfiles"
 | `~/.config/herdr-app/{mods,layouts,frame,keys.json,view.json,shared.json,data,seen.json,installed.json,window.json}`、`~/.config/herdr-app/herdr-app.sock` | Herdr app 的生成物、点击状态、mod 运行时数据与 socket，见 `herdr.md` |
 | `~/.config/herdr-app/{settings,shared,view}.json.bak-*`、`sidebar-spaces.caffeine.pid`、`update-notes*` | 配置备份、进程标记与更新说明缓存 |
 | `~/.config/.DS_Store` | Finder 的目录视图状态 |
-| `~/.config/magpie/**` | 应用维护的偏好、插件状态、锁、缓存、用量、备份和本机账号数据；可同步的偏好由 chezmoi 脚本按键合并，见 `design.md` |
+| `~/.config/magpie/**` | 应用维护的偏好、插件状态、锁、缓存与账号数据。macOS 用 Magpie S3 同步配置，见 [design.md](design.md#macos-个人源)。 |
 | `~/.config/jwu/magpie-sync` | 本机 Magpie 同步使用的单值文件，未识别出可迁移的偏好 |
 
 ### 构建产物 / 下载物
