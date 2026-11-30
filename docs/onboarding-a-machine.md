@@ -111,12 +111,13 @@ Linux 那边第一次不带 `--source` 跑 `chezmoi apply` 就报过
 **macOS** — `~/.config/chezmoi/chezmoi.toml`：
 
 ```toml
-sourceDir = "/Users/<你的用户名>/bin/dotfiles"
+sourceDir = "/Users/<你的用户名>/projects/dotfiles"
 ```
 
 Worktrunk 需要自定义工作树根目录时，在同一文件的 `[data]` 下设置 `worktrunk_root`。
 macOS Shell 凭据与私有环境变量放在 `~/.zshenv.local`，由 `.zshenv` 加载。细节见
-[chezmoi-notes.md](chezmoi-notes.md#macos-的本机覆盖)。
+[chezmoi-notes.md](chezmoi-notes.md#macos-的本机覆盖)；如果本机已有含敏感变量的 `~/.zshenv`，
+在 `apply` 前先按下面 3.4.1 拆分迁移。
 
 **Windows** — `%USERPROFILE%\.config\chezmoi\chezmoi.toml`（用正斜杠或转义反斜杠）：
 
@@ -144,6 +145,48 @@ chezmoi managed --include=files      # 源认为它管着哪些文件
 
 **把你判断出的漂移清单连同证据（mtime、diff 摘要）报告给用户**，`chezmoi add` 之前请用户确认。
 不要自己替用户决定哪一份是他想要的。
+
+#### 3.4.1 macOS 既有 `~/.zshenv` 敏感配置拆分（`apply` 前必做）
+
+如果这台 Mac 的 `~/.zshenv` 里已经写有明文 token、API key、私有代理绕过规则或机器特有路径，
+直接 `chezmoi apply` 会用公开仓库里的 `dot_zshenv.tmpl` 覆盖它。必须先做拆分：
+
+1. **以 `0600` 权限备份原文件**，避免迁移失误丢凭据：
+
+   ```bash
+   cp -p ~/.zshenv ~/.zshenv.pre-chezmoi.bak
+   chmod 600 ~/.zshenv.pre-chezmoi.bak
+   ```
+
+2. **对照渲染后的公共模板**：
+
+   ```bash
+   chezmoi execute-template < "$(chezmoi source-path)/dot_zshenv.tmpl"
+   ```
+
+   核对哪些公开 PATH / 工具环境已经由模板覆盖，哪些属于敏感或本机私有项。
+   注意不要把含明文凭据的 diff 内容贴进公开仓库、文档或共享日志。
+
+3. **抽离敏感与私有项到 `~/.zshenv.local`**：
+   将所有明文 API key / token / 密码、私有内网 `NO_PROXY` / 代理规则、本地凭据脚本加载以及
+   不适合入仓的机器特有变量写入 `~/.zshenv.local`（`dot_zshenv.tmpl` 末尾会自动加载该文件），
+   收紧权限并校验语法：
+
+   ```bash
+   chmod 600 ~/.zshenv.local
+   zsh -fn ~/.zshenv.local
+   ```
+
+4. **执行 `chezmoi apply`**：若旧 `~/.zshenv` 含明文凭据，本次执行建议省略 `-v`，避免把删除行
+   中的旧明文打印到终端输出。
+
+5. **验证变量生效后清理备份**（只检查非空，不打印值）：
+
+   ```bash
+   zsh -c '[ -n "${<YOUR_SECRET_VAR>:-}" ] && echo loaded || echo missing'
+   ```
+
+   新开终端确认无异常后，再删除 `~/.zshenv.pre-chezmoi.bak`。
 
 ### 3.5 补齐平台缺口（见 §5）
 
