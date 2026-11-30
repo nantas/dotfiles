@@ -1,0 +1,5 @@
+{{- with index . "worktrunk_root" | default "" -}}
+worktree-path = {{ printf "%s/{{ repo }}/{{ branch | sanitize }}" (trimSuffix "/" .) | toJson }}
+{{ else -}}
+# Uses Worktrunk default path. Set [data] worktrunk_root in chezmoi.toml to override.
+{{ end -}}

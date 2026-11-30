@@ -1,0 +1,32 @@
+{{- $brewPrefix := ternary "/opt/homebrew" "/usr/local" (eq .chezmoi.arch "arm64") -}}
+[ -r "$HOME/.cargo/env" ] && . "$HOME/.cargo/env"
+
+export SCRAPLING_CLI_PATH="$HOME/.cache/chrome-agent-scrapling/bin/scrapling"
+
+export ANDROID_HOME="$HOME/Library/Android/sdk"
+export PATH="$PATH:$ANDROID_HOME/tools:$ANDROID_HOME/tools/bin:$ANDROID_HOME/platform-tools"
+
+export FFF_FRECENCY_DB="$HOME/.cache/pi/fff_frecency"
+export FFF_HISTORY_DB="$HOME/.cache/pi/fff_history"
+export PI_FFF_MODE=override
+
+export PYTHONPATH="{{ $brewPrefix }}/lib/python3.14/site-packages${PYTHONPATH:+:$PYTHONPATH}"
+
+export http_proxy="http://127.0.0.1:7890"
+export https_proxy="$http_proxy"
+export all_proxy="socks5h://127.0.0.1:7890"
+export no_proxy="localhost,127.0.0.1,::1,.local"
+export HTTP_PROXY="$http_proxy"
+export HTTPS_PROXY="$https_proxy"
+export ALL_PROXY="$all_proxy"
+export NO_PROXY="$no_proxy"
+
+export JAVA_HOME="{{ $brewPrefix }}/opt/openjdk/libexec/openjdk.jdk/Contents/Home"
+export PATH="{{ $brewPrefix }}/opt/openjdk/bin:$PATH"
+export JAVA="{{ $brewPrefix }}/opt/openjdk/bin/java"
+export TLA2TOOLS="$HOME/.local/share/tlaplus/tla2tools.jar"
+
+export PI_HERDR_AGENTS_WORKER_SESSION_DIR="$HOME/.pi/agent/sessions/_hc-workers"
+
+# Machine-local secrets and private overrides live outside the public repo.
+[ -f "$HOME/.zshenv.local" ] && . "$HOME/.zshenv.local"
