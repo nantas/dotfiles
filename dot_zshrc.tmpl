@@ -12,12 +12,12 @@ fi
 
 {{ if eq .chezmoi.os "linux" -}}
 export PATH=~/bin:~/.local/bin:/usr/local/bin:$PATH
+export ZSH=~/.oh-my-zsh
 {{ else -}}
 # Homebrew first so the CLI and the fsmonitor daemon share one git build; see
 # docs/shell.md.
 export PATH=/opt/homebrew/bin:/opt/homebrew/sbin:$HOME/.local/bin:$PATH
 {{ end -}}
-export ZSH=~/.oh-my-zsh
 export LANG=en_US.UTF-8
 export OBSIDIAN_VAULT_PATH="$HOME/projects/obsidian-mind"
 {{ if eq .chezmoi.os "linux" -}}
@@ -29,19 +29,21 @@ export PYTORCH_ENABLE_MPS_FALLBACK=1
 export PYTORCH_MPS_HIGH_WATERMARK_RATIO=0.0
 {{ end }}
 # ------------------------------
-# zsh & oh-my-zsh
+# zsh
 # ------------------------------
 
 # Symlinked cwd resolves to its real path.
 setopt CHASE_LINKS
-
+{{ if eq .chezmoi.os "linux" }}
 # ZSH_THEME="one-dark"
 
 plugins=(
   git
 )
 
-source $ZSH/oh-my-zsh.sh
+if [[ -r "$ZSH/oh-my-zsh.sh" ]]; then
+  source "$ZSH/oh-my-zsh.sh"
+fi
 
 # Mark the window title when this shell is the remote end of an ssh session.
 # omz reads this on every precmd; a local shell has no SSH_CONNECTION and stays
@@ -49,8 +51,10 @@ source $ZSH/oh-my-zsh.sh
 # See docs/ghostty-titlebar.md.
 [[ -n ${SSH_CONNECTION:-} ]] && ZSH_THEME_TERM_TITLE_IDLE="🖥(${${(s: :)SSH_CONNECTION}[3]}) %~"
 
-source $ZSH/custom/plugins/zsh-autosuggestions/zsh-autosuggestions.zsh
-
+if [[ -r "${ZSH_CUSTOM:-$ZSH/custom}/plugins/zsh-autosuggestions/zsh-autosuggestions.zsh" ]]; then
+  source "${ZSH_CUSTOM:-$ZSH/custom}/plugins/zsh-autosuggestions/zsh-autosuggestions.zsh"
+fi
+{{ end }}
 # ------------------------------
 # pi
 # ------------------------------
