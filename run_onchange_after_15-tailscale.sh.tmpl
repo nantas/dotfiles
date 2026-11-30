@@ -1,4 +1,5 @@
-{{ if eq .chezmoi.os "darwin" -}}
+{{/* Disable this macOS-only hook. */ -}}
+{{ if false -}}
 #!/bin/bash
 # Pins the one Tailscale setting that is a security decision rather than a
 # preference: Tailscale SSH stays off. It runs as root and its socket and port

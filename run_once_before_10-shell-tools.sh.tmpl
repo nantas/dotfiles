@@ -1,4 +1,4 @@
-{{ if ne .chezmoi.os "windows" -}}
+{{ if and (ne .chezmoi.os "darwin") (ne .chezmoi.os "windows") -}}
 #!/bin/bash
 # Root-free shell tooling: Oh My Zsh, the autosuggestions plugin, and a one-shot
 # cleanup of a stale waybar script.

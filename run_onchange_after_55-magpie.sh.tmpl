@@ -1,4 +1,4 @@
-{{ if ne .chezmoi.os "windows" -}}
+{{ if and (ne .chezmoi.os "darwin") (ne .chezmoi.os "windows") -}}
 #!/bin/bash
 # Install and seed Magpie plus non-credential defaults for pi, claude, and
 # codex. Runtime state (keys, OAuth tokens, active agent wiring) is never

@@ -27,9 +27,27 @@ Documents
 .aerospace.toml
 Library
 .config/ghostty/config
-# Input Source Pro is macOS-only; its exported settings are only the input to a
-# one-off restore on a new Mac.
+.zshenv
+.zprofile
+# Input Source Pro settings are a macOS restore input.
 .config/inputsourcepro
+{{ end }}
+
+{{ if eq .chezmoi.os "darwin" }}
+# These applications are configured outside chezmoi on macOS.
+.aerospace.toml
+.config/alacritty
+.config/gitui
+.config/glow
+.config/inputsourcepro
+.config/neovide
+.config/nvim
+.config/rpiv-todo
+.config/starship.toml
+.config/yazi
+.config/zed
+.omnisharp
+Library
 {{ end }}
 
 # Linux-only target: ghostty reads a different filename on each side.

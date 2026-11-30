@@ -1,4 +1,4 @@
-{{ if ne .chezmoi.os "windows" -}}
+{{ if and (ne .chezmoi.os "darwin") (ne .chezmoi.os "windows") -}}
 #!/bin/bash
 # Fcitx5 / Rime runtime steps chezmoi cannot express as files: fetch the Rime Ice
 # dictionaries, rebuild the compiled data, restart fcitx5.

@@ -1,4 +1,4 @@
-{{ if ne .chezmoi.os "windows" -}}
+{{ if and (ne .chezmoi.os "darwin") (ne .chezmoi.os "windows") -}}
 #!/bin/bash
 # Scrapling is pi-webfetch's fallback for every URL that is not GitHub, a
 # YouTube/Bilibili video, or an image. Installed per-user through uv, which

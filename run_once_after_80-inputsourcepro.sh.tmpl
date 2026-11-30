@@ -1,4 +1,5 @@
-{{ if eq .chezmoi.os "darwin" -}}
+{{/* Disable this macOS-only hook. */ -}}
+{{ if false -}}
 #!/bin/bash
 # Restore Input Source Pro on a new Mac from the settings exported on an old one.
 # run_once_ on purpose: this is a restore, not a source of truth. The rules live

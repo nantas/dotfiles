@@ -1,4 +1,4 @@
-{{ if ne .chezmoi.os "windows" -}}
+{{ if and (ne .chezmoi.os "darwin") (ne .chezmoi.os "windows") -}}
 #!/bin/bash
 # Per-user AI agent CLIs alongside pi (installed by 50-pi-config): claude,
 # codex, and agy. All three live under $HOME and need no root. Missing tools

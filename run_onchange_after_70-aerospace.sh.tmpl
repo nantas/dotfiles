@@ -1,4 +1,5 @@
-{{ if eq .chezmoi.os "darwin" -}}
+{{/* Disable this macOS-only hook. */ -}}
+{{ if false -}}
 #!/bin/bash
 # Reload AeroSpace after the config lands. Deliberately not AeroSpace's native
 # auto-reload-config, which would keep a filesystem watcher alive for a file that
