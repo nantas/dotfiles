@@ -12,15 +12,6 @@ export PI_FFF_MODE=override
 
 export PYTHONPATH="{{ $brewPrefix }}/lib/python3.14/site-packages${PYTHONPATH:+:$PYTHONPATH}"
 
-export http_proxy="http://127.0.0.1:7890"
-export https_proxy="$http_proxy"
-export all_proxy="socks5h://127.0.0.1:7890"
-export no_proxy="localhost,127.0.0.1,::1,.local"
-export HTTP_PROXY="$http_proxy"
-export HTTPS_PROXY="$https_proxy"
-export ALL_PROXY="$all_proxy"
-export NO_PROXY="$no_proxy"
-
 export JAVA_HOME="{{ $brewPrefix }}/opt/openjdk/libexec/openjdk.jdk/Contents/Home"
 export PATH="{{ $brewPrefix }}/opt/openjdk/bin:$PATH"
 export JAVA="{{ $brewPrefix }}/opt/openjdk/bin/java"
