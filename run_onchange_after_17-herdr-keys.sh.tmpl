@@ -1,0 +1,34 @@
+{{ if eq .chezmoi.os "darwin" -}}
+#!/bin/bash
+# Unify macOS Herdr app copy/paste bindings on Cmd+C / Cmd+V without replacing
+# the rest of the runtime-owned keys.json. See docs/herdr.md.
+set -euo pipefail
+
+KEYS="$HOME/.config/herdr-app/keys.json"
+
+if [ ! -f "$KEYS" ]; then
+  echo "    herdr-app keys.json not found yet; run chezmoi apply again after first launch."
+  exit 0
+fi
+
+if ! command -v jq >/dev/null 2>&1; then
+  echo "    jq is missing; skipped Herdr keys.json sync." >&2
+  exit 0
+fi
+
+TMP="$(mktemp)"
+trap 'rm -f "$TMP"' EXIT
+
+jq '
+  .terminal = ((.terminal // {})
+    | .["cmd-c"] = "terminal.copy"
+    | .["cmd-v"] = "terminal.paste"
+    | if .["ctrl-v"] == "terminal.paste_image" then del(.["ctrl-v"]) else . end
+    | del(.["ctrl-shift-c"], .["ctrl-shift-v"]))
+' "$KEYS" > "$TMP"
+
+if ! cmp -s "$KEYS" "$TMP"; then
+  mv "$TMP" "$KEYS"
+  echo "    herdr-app keys.json: unified paste on cmd-v."
+fi
+{{ end -}}

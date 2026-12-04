@@ -472,21 +472,27 @@ Input Source Pro 把规则保存在 Core Data，plist 由 `cfprefsd` 缓存且�
 
 ### pi-config 的编排
 
-Linux 可通过 `run_once_after_50-pi-config.sh.tmpl` 安装 Pi 并检出 `pi-config`。Windows 的检出仍由
-bootstrap 负责。macOS 上该脚本渲染为空。Linux 的流程如下。
+Linux 可通过 `run_once_after_50-pi-config.sh.tmpl` 安装 Pi 并检出或快进更新个人仓库
+`nantas/pi-config`（优先复用 `~/.pi/agent/catalog/pi-config.yaml` 记录的目录，以及
+`~/projects/pi-config`、`~/data/projects/pi-config`，新机默认落在 `~/projects/pi-config`）。
+Windows 的检出仍由 bootstrap 负责；macOS 上该脚本渲染为空，直接由 `~/projects/pi-config`
+配合 `$sync-pi-config` 维护。Linux 的流程如下。
 
 ```
 run_once_after_50-pi-config.sh.tmpl
   ├─ 装 pi CLI（npm -g；缺 npm 时只警告）
-  ├─ [ -d ~/bin/pi-config ] || git clone git@github.com:jwu/pi-config.git ~/bin/pi-config
-  └─ 提示 /reload 生效
+  ├─ 复用已有 pi-config 检出，或 clone git@github.com:nantas/pi-config.git 到 ~/projects/pi-config
+  └─ 提示用户确认后运行 scripts/sync-pi-agent.sh（或 Pi 内 $sync-pi-config）并 /reload
 ```
 
-检出路径沿用 `~/bin/pi-config`。Pi 设置由各机器维护，见「pi 的可变状态」。
+`~/.pi/agent/` 的全局扩展（含远端剪贴板回传 `clipboard-osc52.ts`）与配置由 `pi-config` 的
+`scripts/sync-pi-agent.sh` 统一分发，本仓库不在 `chezmoi apply` 期间静默覆盖。macOS 侧
+`herdr-app` 的 `keys.json` 粘贴快捷键统一策略（保留 `cmd-c` / `cmd-v`，移除 `ctrl-v` 图像粘贴
+与 Linux 专用 `ctrl-shift-c/v`）则由 `run_onchange_after_17-herdr-keys.sh.tmpl` 在 macOS 上
+幂等维护，细节见 `docs/herdr.md`。
 
-Windows 上由 `bootstrap/windows.bat` 的 `:ENSURE_PI_CONFIG` 步骤 clone 到 `C:\bin\pi-config`，
-模板按 OS 渲染对应的 `extensions` 路径；node 与 pi CLI 在那台机器上仍是手工装（bootstrap
-不碰 node）。
+Windows 上由 `bootstrap/windows.bat` 的 `:ENSURE_PI_CONFIG` 步骤检出 `pi-config`；node 与
+pi CLI 在那台机器上仍是手工装（bootstrap 不碰 node）。
 
 ## 退役计划
 

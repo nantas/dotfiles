@@ -1,16 +1,43 @@
 {{ if and (ne .chezmoi.os "darwin") (ne .chezmoi.os "windows") -}}
 #!/bin/bash
-# pi CLI plus the pi-config checkout.
+# pi CLI plus the personal pi-config checkout.
 #
-# pi-config stays a separate repository because `extensions/` is loaded live
-# from the checkout, so the clone target is fixed: the machine-local
-# settings.json points at ~/bin/pi-config/extensions.
-# See docs/design.md, the pi-config orchestration section.
+# Global ~/.pi/agent/ extensions (including clipboard-osc52.ts) are synced by
+# pi-config's scripts/sync-pi-agent.sh rather than chezmoi.
+# See docs/design.md and docs/herdr.md.
 set -uo pipefail
 
-PI_REPO_SSH="${PI_REPO_SSH:-git@github.com:jwu/pi-config.git}"
-PI_REPO_HTTPS="${PI_REPO_HTTPS:-https://github.com/jwu/pi-config.git}"
-PI_DIR="$HOME/bin/pi-config"
+PI_REPO_SSH="${PI_REPO_SSH:-git@github.com:nantas/pi-config.git}"
+PI_REPO_HTTPS="${PI_REPO_HTTPS:-https://github.com/nantas/pi-config.git}"
+
+resolve_pi_dir() {
+  if [ -n "${PI_DIR:-}" ]; then
+    printf '%s\n' "$PI_DIR"
+    return 0
+  fi
+
+  local catalog="$HOME/.pi/agent/catalog/pi-config.yaml"
+  if [ -f "$catalog" ]; then
+    local catalog_dir
+    catalog_dir="$(sed -nE 's/^[[:space:]]*source_repo_path:[[:space:]]*"?([^"#]+)"?[[:space:]]*$/\1/p' "$catalog" | head -n 1)"
+    if [ -n "$catalog_dir" ] && [ -d "$catalog_dir/.git" ] && [ -f "$catalog_dir/scripts/sync-pi-agent.sh" ]; then
+      printf '%s\n' "$catalog_dir"
+      return 0
+    fi
+  fi
+
+  local candidate
+  for candidate in "$HOME/projects/pi-config" "$HOME/data/projects/pi-config"; do
+    if [ -d "$candidate/.git" ] && [ -f "$candidate/scripts/sync-pi-agent.sh" ]; then
+      printf '%s\n' "$candidate"
+      return 0
+    fi
+  done
+
+  printf '%s\n' "$HOME/projects/pi-config"
+}
+
+PI_DIR="$(resolve_pi_dir)"
 
 ensure_pi() {
   if command -v pi &> /dev/null; then
@@ -27,7 +54,7 @@ ensure_pi() {
 
 ensure_pi_config() {
   if [ -d "$PI_DIR/.git" ]; then
-    echo "    pi-config: updating (git pull --ff-only)"
+    echo "    pi-config: updating $PI_DIR (git pull --ff-only)"
     git -C "$PI_DIR" pull --ff-only || echo "    pi-config: pull skipped (local changes or no network)"
     return 0
   fi
@@ -50,8 +77,6 @@ ensure_pi_config || exit 1
 
 echo ""
 echo ">>> pi-config is at $PI_DIR."
-echo "    Only extensions/ matters here: settings.json and mcp.json are chezmoi"
-echo "    create_ targets in this repo. npm packages are installed by pi itself"
-echo "    on first start, from the 'packages' list in settings.json."
-echo "    Run /reload in pi to pick up changes."
+echo "    Global ~/.pi/agent/ sync requires explicit confirmation:"
+echo "    run \"$PI_DIR/scripts/sync-pi-agent.sh\" (or \$sync-pi-config in pi), then /reload."
 {{ end -}}
