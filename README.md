@@ -158,6 +158,7 @@ chezmoi 的源路径与目标路径不一定逐字对应：`dot_` 加前置点�
 - [`docs/ports.md`](docs/ports.md) — 端口 → 进程：`killport` 为什么胜过 `fuser -k`、Linux 侧为什么只能 `cargo install`、`--dry-run` 与退出码 2 的用法。
 - [`docs/pi-webfetch.md`](docs/pi-webfetch.md) — webfetch 三个外部 CLI 的落点：`scrapling` 为什么走 `uv tool`、上游 `scrapling install` 在 Arch 上必失败的原因、`[shell]` 与 `[fetchers]` 的区别。
 - [`docs/lightpanda.md`](docs/lightpanda.md) — 原生 headless 浏览器接进 pi 的内置 MCP：实测耗时、markdown 不抽正文的边界、CDP 与 `create_` 目标的同步方式。
+- [`docs/mole-disk-cleanup.md`](docs/mole-disk-cleanup.md) — macOS 系统盘盘点与受控清理：Mole 的 JSON / dry-run 实测边界、`mo slim` 安全流程、SIP 与 root 残留的系统限制，以及 `/disk-cleanup` 工作流。
 - [`docs/magpie.md`](docs/magpie.md) — Magpie 网关与 AI Agent（pi / claude / codex / agy）的跨平台安装、无密种子初始化、SRV 端点外置与 `/magpie-auth` 浏览器鉴权接力。
 - [`docs/magpie-routing.md`](docs/magpie-routing.md) — 路由组 `group/grunt`（subagent）/ `workhorse`（按计划执行）/ `leader`（对谈与规划）：跨供应商并档次、撞 5 小时 / 7 天限额自动换成员，以及 `context` / `levels` / `stays` 不设会踩的坑。
 - [`docs/windows-shell.md`](docs/windows-shell.md) — Windows 的 shell 层：scoop、Clink 的 `session.cmd` 接线、用户环境变量、批处理必须 CRLF。
