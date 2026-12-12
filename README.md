@@ -176,6 +176,7 @@ chezmoi 的源路径与目标路径不一定逐字对应：`dot_` 加前置点�
 - [`docs/fontconfig.md`](docs/fontconfig.md) — 字体渲染参数与中文回退：对齐 Ghostty 的 FreeType 默认、`hintstyle` 的取舍、为什么只能用 family 名改字体。
 - [`docs/herdr.md`](docs/herdr.md) — Herdr app 与 herdr-core：三平台安装与落层（macOS cask、Linux `run_onchange`、Windows `bootstrap`）、`settings.json` 与 `themes/*.json` 的主题机制、源里 clone 一份 `terminals` 来统一配色、三平台字体分派、主题选择器为什么盖过源里的 `theme`、sidebar mods 的真源在自有仓库而版本放在 `.chezmoidata.toml`（bash 与 PowerShell 两份 `run_after` 都读它）、`shared.json` 不托管却由脚本首次补一次 layout，`templates/peer.md`（同 space 的 agent 用 `hc send` 通信；Windows 落在 `%APPDATA%`）、剪贴板为什么只有 app 那台机器的一路（Shift 拖选、OSC 52 仅在有面板时生效）、远端 pi 的复制为什么静默丢失与 `PI_CLIPBOARD_OSC52=1` 的修法，以及 Herdr 1 / Sheprd 已在 2026-11 卸载的历史。
 - [`docs/tailscale.md`](docs/tailscale.md) — Tailscale 为什么没有配置文件可纳管、装机与策略各落哪一层、为什么一律关掉 Tailscale SSH（Tailworm 报告）、对称 NAT 与 DERP 的实测延迟。
+- [`docs/tailscale-derp.md`](docs/tailscale-derp.md) — 自建 Tailscale DERP 的部署、巡检、升级与回滚。
 - [`docs/bluetooth.md`](docs/bluetooth.md) — BlueZ OBEX agent 单槽位与冲突诊断。
 - [`docs/audio.md`](docs/audio.md) — MacBook CS8409 内置音频：主线只支持 Dell，靠 AUR 的 DKMS 补丁出声。
 - [`docs/ulanzi-au05.md`](docs/ulanzi-au05.md) — Ulanzi Vibe Key (AU05)：原始报文实测、固件 4 秒断连与 keepalive、语音键（F9）接 voxtype、麦克风优先级。

@@ -106,14 +106,16 @@ Nearest DERP: sfo 185.7ms / lax 188.5ms / hkg 188.6ms
 剩下的全是 `relay sfo`，而秒级的 `tailscale ping` 不是 185ms 的 DERP RTT 能解释的——那条跨境
 链路有丢包与重排。要治只有三条路，见下节。
 
-## 中继：peer relay 优先，自建 DERP 是兜底
+## 中继的选择
 
-### 三条路
+当前自建 DERP 的部署、验收和回滚见 [Tailscale DERP 运维手册](tailscale-derp.md)。以下保留此前的 peer relay 实测记录。
+
+### 当时的三种方案
 
 | 方案 | 本机往返 | 控制面改什么 | 主机要准备什么 |
 | --- | --- | --- | --- |
 | peer relay | **31.8ms**（实测 `ping`，0% 丢包） | 一条 `tailscale.com/cap/relay` grant | tailscale + 一个 UDP 端口 |
-| 自建 derper | 同 | `derpMap` 里手写 region 900–999 | tailscale + Go + 域名 + 证书 + 80/443 |
+| 自建 derper | 同 | `derpMap` 里手写 region 900–999 | tailscale + Go + 高端口 + 自签证书 |
 | 等 IPv6 | 最优（可直连） | 无 | 运营商下发前缀 |
 
 官方文档的排序也是这个：`custom DERP servers` 页面开头就写「DERP 中继慢时，通常应该先查为什么
@@ -225,17 +227,11 @@ sudo journalctl -u tailscaled | grep relayserver
 流量没问题，成 GB 的文件传输会既慢又贵。回滚只要 `sudo tailscale set --relay-server-port=""`
 并删掉那条 grant。
 
-### 如果 peer relay 不生效：自建 derper 的额外代价
+#### 如果 peer relay 不生效：自建 derper 的额外代价（历史记录，非当前方案）
 
-先说明它不是更好的方案，只是 peer relay 走不通时的备选：
+`derper` 用 `-certmode manual` 可以在非 443 端口提供 TLS。指定公网 IPv4 时可使用自签证书，由客户端通过 `CertName` 固定指纹。
 
-- **非 443 端口会降级成 HTTP**。`derper` 的 `-a` 说明写着「Serves HTTPS if the port is 443
-  and/or -certmode is manual」——想用 8443 绕开备案，就必须自己提供证书并走
-  `--certmode=manual --certdir=<dir>`，证书文件名是 `<hostname>.crt` / `<hostname>.key`。
-- **证书**：`--certmode=letsencrypt` 要 ACME 能访问 80 端口，大陆 ECS 对未备案域名会拦；
-  所以现实路径是 DNS-01 签好再喂给 manual 模式。
-- **没有官方二进制**，只能 `go install tailscale.com/cmd/derper@<tag>`；开
-  `--verify-clients` 时 derper 与旁边 tailscaled 必须同一 revision，否则拒连。
+启用 `-verify-clients` 时，建议从同一份源码构建 `derper` 与 `tailscaled`，减少版本不匹配导致的校验问题。
 - **不能反代、不能负载均衡**，DERP 在 TLS 内做协议切换；一个 region 放一个节点即可。
 - 机房里这台是 1:1 NAT，derper 能工作（源地址不被改写），但必须绑 `0.0.0.0` 而不是公网 IP。
 
